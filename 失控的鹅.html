@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>失控的鹅 - 防守游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial Rounded MT Bold', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a2980, #26d0ce);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow: hidden;
+        }
+        
+        .game-container {
+            width: 100%;
+            max-width: 900px;
+            text-align: center;
+            background-color: rgba(0, 0, 0, 0.6);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            position: relative;
+            border: 3px solid #ffcc00;
+        }
+        
+        h1 {
+            color: #ffcc00;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+            text-shadow: 3px 3px 0 #000;
+        }
+        
+        .subtitle {
+            color: #ff9933;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+        }
+        
+        .game-stats {
+            display: flex;
+            justify-content: space-between;
+            background-color: rgba(0, 0, 0, 0.7);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+        }
+        
+        .stat {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #ffcc00;
+        }
+        
+        .game-area {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            background: linear-gradient(to bottom, #003300, #006600);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 3px solid #996633;
+        }
+        
+        .base {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 80px;
+            background-color: #663300;
+            border-top: 5px solid #996633;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1.3rem;
+            color: #ffcc00;
+            z-index: 10;
+            background-image: 
+                linear-gradient(45deg, #996633 25%, transparent 25%),
+                linear-gradient(-45deg, #996633 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #996633 75%),
+                linear-gradient(-45deg, transparent 75%, #996633 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+        
+        .base-icon {
+            position: absolute;
+            top: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 80px;
+            background-color: #ff3300;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1.5rem;
+            color: white;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.7);
+            z-index: 11;
+            border: 5px solid #ffcc00;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+        
+        .control-info {
+            margin-top: 20px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            font-size: 1.1rem;
+        }
+        
+        .game-over, .game-win {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            border-radius: 10px;
+        }
+        
+        .game-over h2, .game-win h2 {
+            color: #ff3300;
+            font-size: 3.5rem;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 0 #000;
+        }
+        
+        .game-win h2 {
+            color: #00cc00;
+        }
+        
+        .restart-btn {
+            background-color: #ffcc00;
+            color: #000;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+        
+        .restart-btn:hover {
+            background-color: #ffdd44;
+            transform: scale(1.05);
+        }
+        
+        .goose {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background-image: url('https://static.tcamp.qq.com/gallery/prod/2026/1/5/fcc2d36ac1b30992/be9c36b7-ffc4-4761-9c54-901e6cd68a88.webp');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            cursor: pointer;
+            transition: transform 0.1s;
+            z-index: 5;
+            pointer-events: auto;
+        }
+        
+        .goose:hover {
+            transform: scale(1.1);
+        }
+        
+        .clicked {
+            animation: gooseClick 0.3s forwards;
+            pointer-events: none;
+        }
+        
+        @keyframes gooseClick {
+            0% { 
+                transform: scale(1.2); 
+                box-shadow: 0 0 20px 10px rgba(255, 255, 255, 0.8);
+            }
+            50% { 
+                transform: scale(0.8); 
+                opacity: 0.7;
+                box-shadow: 0 0 30px 15px rgba(255, 255, 255, 0.9);
+            }
+            100% { 
+                transform: scale(0); 
+                opacity: 0;
+                box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+            }
+        }
+        
+        .flash-effect {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.8);
+            pointer-events: none;
+            z-index: 6;
+            animation: flash 0.5s forwards;
+        }
+        
+        @keyframes flash {
+            0% {
+                transform: scale(0.5);
+                opacity: 0.8;
+            }
+            50% {
+                transform: scale(1.5);
+                opacity: 0.5;
+            }
+            100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+        
+        .instructions {
+            margin-top: 20px;
+            color: #cccccc;
+            line-height: 1.5;
+        }
+        
+        @media (max-width: 768px) {
+            .game-area {
+                height: 400px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .game-stats {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>失控的鹅</h1>
+        <div class="subtitle">点击阻止鹅进入基地！坚持60秒即可获胜！</div>
+        
+        <div class="game-stats">
+            <div class="stat">
+                <div>剩余时间</div>
+                <div class="stat-value" id="time-left">60</div>
+            </div>
+            <div class="stat">
+                <div>已阻止的鹅</div>
+                <div class="stat-value" id="geese-stopped">0</div>
+            </div>
+            <div class="stat">
+                <div>进入基地的鹅</div>
+                <div class="stat-value" id="geese-escaped">0</div>
+            </div>
+        </div>
+        
+        <div class="game-area" id="game-area">
+            <div class="base">
+                <div class="base-icon">基地</div>
+                保护基地！不要让鹅进入！
+            </div>
+            
+            <div class="game-over" id="game-over">
+                <h2>游戏结束！</h2>
+                <p style="font-size: 1.5rem; margin-bottom: 10px;">鹅成功进入了基地！</p>
+                <p style="font-size: 1.2rem; margin-bottom: 10px;">你坚持了 <span id="elapsed-time">0</span> 秒</p>
+                <p style="font-size: 1.2rem; margin-bottom: 20px;">你阻止了 <span id="final-stopped">0</span> 只鹅</p>
+                <button class="restart-btn" id="restart-btn">重新开始游戏</button>
+            </div>
+            
+            <div class="game-win" id="game-win">
+                <h2>恭喜胜利！</h2>
+                <p style="font-size: 1.5rem; margin-bottom: 10px;">你成功保护了基地60秒！</p>
+                <p style="font-size: 1.2rem; margin-bottom: 20px;">你阻止了 <span id="win-stopped">0</span> 只鹅</p>
+                <button class="restart-btn" id="restart-win-btn">再玩一次</button>
+            </div>
+        </div>
+        
+        <div class="control-info">
+            <p>🕹️ 游戏控制：点击出现的鹅来阻止它们进入基地！</p>
+            <p>⚠️ 注意：鹅的速度会越来越快！</p>
+            <p>💥 点击鹅会有爆炸音效！</p>
+        </div>
+        
+        <div class="instructions">
+            <p>游戏说明：Tcamp鹅正在失控，它们正试图进入你的基地！</p>
+            <p>每只鹅的移动速度会越来越快，点击它们即可阻止。坚持60秒即可获胜！</p>
+        </div>
+    </div>
+
+    <script>
+        // 游戏变量
+        let gameActive = true;
+        let timeLeft = 60;
+        let geeseStopped = 0;
+        let geeseEscaped = 0;
+        let gameInterval;
+        let gooseSpawnInterval;
+        let gooseSpeedMultiplier = 0.8;
+        let spawnRate = 2500;
+        let currentGoose = null;
+        let difficultyIncreaseRate = 0;
+        let startTime = 0;
+        
+        // 预加载音效
+        let explosionSound;
+        try {
+            explosionSound = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA==');
+            // 设置一个简单的音效（如果外部音效加载失败，使用这个备用音效）
+            explosionSound.volume = 0.3;
+        } catch (e) {
+            console.log("音效初始化失败:", e);
+        }
+        
+        // 创建音效函数
+        function playExplosionSound() {
+            if (!explosionSound) return;
+            
+            try {
+                // 重置音效并播放
+                explosionSound.currentTime = 0;
+                explosionSound.play().catch(e => {
+                    // 如果播放失败，尝试创建新的Audio对象
+                    console.log("音效播放失败，尝试备用方法:", e);
+                });
+            } catch (e) {
+                console.log("播放音效出错:", e);
+            }
+        }
+        
+        // DOM元素引用
+        const gameArea = document.getElementById('game-area');
+        const timeLeftElement = document.getElementById('time-left');
+        const geeseStoppedElement = document.getElementById('geese-stopped');
+        const geeseEscapedElement = document.getElementById('geese-escaped');
+        const gameOverScreen = document.getElementById('game-over');
+        const gameWinScreen = document.getElementById('game-win');
+        const finalStoppedElement = document.getElementById('final-stopped');
+        const winStoppedElement = document.getElementById('win-stopped');
+        const elapsedTimeElement = document.getElementById('elapsed-time');
+        const restartBtn = document.getElementById('restart-btn');
+        const restartWinBtn = document.getElementById('restart-win-btn');
+        
+        // 游戏初始化
+        function initGame() {
+            gameActive = true;
+            timeLeft = 60;
+            geeseStopped = 0;
+            geeseEscaped = 0;
+            gooseSpeedMultiplier = 0.8;
+            spawnRate = 2500;
+            difficultyIncreaseRate = 0;
+            currentGoose = null;
+            startTime = Date.now();
+            
+            timeLeftElement.textContent = timeLeft;
+            geeseStoppedElement.textContent = geeseStopped;
+            geeseEscapedElement.textContent = geeseEscaped;
+            
+            gameOverScreen.style.display = 'none';
+            gameWinScreen.style.display = 'none';
+            
+            const existingGeese = document.querySelectorAll('.goose');
+            existingGeese.forEach(goose => {
+                if (goose.parentNode) {
+                    goose.removeEventListener('click', handleClick);
+                    goose.remove();
+                }
+            });
+            
+            startGame();
+        }
+        
+        // 开始游戏
+        function startGame() {
+            clearInterval(gameInterval);
+            clearInterval(gooseSpawnInterval);
+            
+            gameInterval = setInterval(updateTimer, 1000);
+            gooseSpawnInterval = setInterval(spawnGoose, spawnRate);
+            
+            spawnGoose();
+        }
+        
+        // 点击事件处理函数
+        function handleClick() {
+            if (!gameActive || this.classList.contains('clicked')) return;
+            
+            // 播放爆炸音效
+            playExplosionSound();
+            
+            // 立即标记为已点击
+            this.classList.add('clicked');
+            
+            // 增加阻止计数
+            geeseStopped++;
+            geeseStoppedElement.textContent = geeseStopped;
+            
+            // 立即禁用所有交互
+            this.style.pointerEvents = 'none';
+            
+            // 创建闪光特效
+            createFlashEffect(this);
+            
+            // 播放动画
+            this.style.animation = 'gooseClick 0.3s forwards';
+            
+            // 确保移除鹅元素
+            const removeGoose = () => {
+                if (this.parentNode) {
+                    this.remove();
+                    currentGoose = null;
+                }
+            };
+            
+            // 多重保险移除机制
+            setTimeout(removeGoose, 300);
+            this.addEventListener('animationend', removeGoose, { once: true });
+            this.addEventListener('transitionend', removeGoose, { once: true });
+        }
+        
+        // 创建闪光特效
+        function createFlashEffect(goose) {
+            const flash = document.createElement('div');
+            flash.className = 'flash-effect';
+            
+            // 获取鹅的位置
+            const rect = goose.getBoundingClientRect();
+            const gameAreaRect = gameArea.getBoundingClientRect();
+            
+            // 设置闪光位置
+            flash.style.left = `${rect.left - gameAreaRect.left + rect.width/2 - 30}px`;
+            flash.style.top = `${rect.top - gameAreaRect.top + rect.height/2 - 30}px`;
+            
+            gameArea.appendChild(flash);
+            
+            // 动画结束后移除闪光元素
+            flash.addEventListener('animationend', () => {
+                if (flash.parentNode) {
+                    flash.remove();
+                }
+            });
+        }
+        
+        // 更新计时器
+        function updateTimer() {
+            if (!gameActive) return;
+            
+            timeLeft--;
+            timeLeftElement.textContent = timeLeft;
+            
+            if (timeLeft % 5 === 0 && timeLeft < 60) {
+                increaseDifficulty();
+            }
+            
+            if (timeLeft <= 0) {
+                winGame();
+            }
+        }
+        
+        // 增加游戏难度
+        function increaseDifficulty() {
+            difficultyIncreaseRate += 0.1;
+            gooseSpeedMultiplier += 0.1 + difficultyIncreaseRate * 0.05;
+            
+            const spawnRateDecrease = 150 + difficultyIncreaseRate * 50;
+            if (spawnRate > 500) {
+                spawnRate -= spawnRateDecrease;
+                clearInterval(gooseSpawnInterval);
+                gooseSpawnInterval = setInterval(spawnGoose, spawnRate);
+            }
+            
+            gameArea.style.boxShadow = '0 0 20px 5px #ffcc00';
+            setTimeout(() => {
+                gameArea.style.boxShadow = 'none';
+            }, 300);
+        }
+        
+        // 生成一只鹅
+        function spawnGoose() {
+            if (!gameActive || currentGoose !== null) return;
+            
+            const goose = document.createElement('div');
+            goose.className = 'goose';
+            
+            const xPos = Math.random() * (gameArea.offsetWidth - 40);
+            goose.style.left = `${xPos}px`;
+            goose.style.top = '-40px';
+            goose.id = 'goose-' + Date.now() + '-' + Math.random();
+            
+            // 增加点击区域
+            goose.style.width = '60px';
+            goose.style.height = '60px';
+            goose.style.marginLeft = '-10px';
+            goose.style.marginTop = '-10px';
+            
+            gameArea.appendChild(goose);
+            currentGoose = goose;
+            
+            // 使用更可靠的点击事件绑定
+            goose.addEventListener('click', handleClick, { once: true });
+            
+            moveGoose(goose);
+        }
+        
+        // 移动鹅
+        function moveGoose(goose) {
+            if (!gameActive) return;
+            
+            const gooseId = goose.id;
+            const baseHeight = 80;
+            const gameAreaHeight = gameArea.offsetHeight;
+            let topPosition = -40;
+            
+            const speed = (Math.random() * 1.5 + 0.5) * gooseSpeedMultiplier;
+            
+            function animateGoose() {
+                if (!gameActive || !document.getElementById(gooseId)) return;
+                
+                topPosition += speed;
+                goose.style.top = `${topPosition}px`;
+                
+                if (topPosition >= gameAreaHeight - baseHeight - 40) {
+                    gooseEscaped();
+                    if (goose.parentNode) {
+                        goose.remove();
+                    }
+                    currentGoose = null;
+                    return;
+                }
+                
+                requestAnimationFrame(animateGoose);
+            }
+            
+            animateGoose();
+        }
+        
+        // 鹅进入基地
+        function gooseEscaped() {
+            if (!gameActive) return;
+            
+            geeseEscaped++;
+            geeseEscapedElement.textContent = geeseEscaped;
+            currentGoose = null;
+            
+            if (geeseEscaped >= 10) {
+                gameOver();
+            }
+        }
+        
+        // 游戏胜利
+        function winGame() {
+            gameActive = false;
+            clearInterval(gameInterval);
+            clearInterval(gooseSpawnInterval);
+            
+            winStoppedElement.textContent = geeseStopped;
+            gameWinScreen.style.display = 'flex';
+        }
+        
+        // 游戏结束
+        function gameOver() {
+            gameActive = false;
+            clearInterval(gameInterval);
+            clearInterval(gooseSpawnInterval);
+            
+            const elapsedTime = Math.floor((Date.now() - startTime) / 1000);
+            elapsedTimeElement.textContent = elapsedTime;
+            finalStoppedElement.textContent = geeseStopped;
+            gameOverScreen.style.display = 'flex';
+        }
+        
+        // 重新开始游戏
+        restartBtn.addEventListener('click', initGame);
+        restartWinBtn.addEventListener('click', initGame);
+        
+        // 页面加载时自动开始游戏
+        window.addEventListener('DOMContentLoaded', initGame);
+        
+        // 防止右键菜单干扰游戏
+        gameArea.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+    </script>
+</body>
+</html>
